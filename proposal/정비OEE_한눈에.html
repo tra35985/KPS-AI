@@ -1,0 +1,269 @@
+<title>정비 OEE 한눈에</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column like a work-order packet; tags and a time bar carry the idea */
+:root {
+  --bg: #eef1f4;
+  --paper: #ffffff;
+  --ink: #17202b;
+  --sub: #566372;
+  --line: #d5dce4;
+  --accent: #c98a00;
+  --accent-soft: #fbf1d9;
+  --wait: #d99a00;
+  --slow: #7b8ba0;
+  --rework: #c2413a;
+  --work: #2f8a57;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171d; --paper: #1b222b; --ink: #e6ebf0; --sub: #9aa7b5; --line: #2e3844;
+    --accent: #f0b429; --accent-soft: #3a2f14;
+    --wait: #f0b429; --slow: #8b9bb0; --rework: #e5685f; --work: #4fbf80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171d; --paper: #1b222b; --ink: #e6ebf0; --sub: #9aa7b5; --line: #2e3844;
+  --accent: #f0b429; --accent-soft: #3a2f14;
+  --wait: #f0b429; --slow: #8b9bb0; --rework: #e5685f; --work: #4fbf80;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body);
+  font-size: 16px; line-height: 1.65; margin: 0;
+}
+.wrap {
+  max-width: 760px; margin: 0 auto;
+  padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px;
+}
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.3; }
+h1 { font-size: clamp(28px, 6vw, 38px); font-weight: 700; }
+h2 { font-size: 22px; font-weight: 700; }
+h3 { font-size: 16px; font-weight: 700; }
+p { margin: 0; }
+.eyebrow { font-family: var(--font-mono); font-size: 12.5px; letter-spacing: .08em; color: var(--sub); text-transform: uppercase; }
+.lead { font-size: 18px; color: var(--sub); max-width: 62ch; }
+.lead b { color: var(--ink); }
+section { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: grid; gap: 16px; min-width: 0; }
+.hero { background: transparent; border: 0; padding: 8px 0 0; }
+.tag {
+  display: inline-flex; align-items: center; gap: 8px; align-self: start; justify-self: start;
+  background: var(--accent-soft); color: var(--ink); border: 1px dashed var(--accent);
+  border-radius: 6px; padding: 4px 10px; font-size: 13.5px; font-weight: 600;
+}
+.tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.quote {
+  border-left: 4px solid var(--accent); padding: 4px 0 4px 16px; font-size: 19px; font-weight: 600;
+}
+.quote small { display: block; font-size: 14px; font-weight: 400; color: var(--sub); margin-top: 4px; }
+
+/* compare table */
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; min-width: 460px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; color: var(--sub); font-weight: 600; }
+td:first-child { color: var(--sub); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td b { color: var(--ink); }
+
+/* steps */
+.steps { display: grid; gap: 12px; }
+.step { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; }
+.num {
+  width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--accent);
+  display: grid; place-items: center; font-family: var(--font-mono); font-weight: 600; font-size: 15px;
+}
+.step p { color: var(--sub); font-size: 15px; }
+.step h3 { margin-bottom: 2px; }
+
+/* time bar */
+.bar { display: flex; height: 44px; border-radius: 8px; overflow: hidden; font-size: 13px; font-weight: 600; color: #fff; }
+.bar span { display: grid; place-items: center; min-width: 0; white-space: nowrap; overflow: hidden; }
+.b-work { background: var(--work); }
+.b-wait { background: var(--wait); color: #1b1300; }
+.b-slow { background: var(--slow); }
+.b-re { background: var(--rework); }
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; font-size: 14.5px; }
+.legend div { display: grid; grid-template-columns: 14px 1fr; gap: 8px; align-items: start; }
+.sw { width: 14px; height: 14px; border-radius: 3px; margin-top: 5px; }
+.legend b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.formula {
+  font-family: var(--font-mono); font-size: 14.5px; background: var(--bg); border-radius: 8px; padding: 12px 14px;
+  overflow-x: auto; white-space: nowrap;
+}
+.note { font-size: 13.5px; color: var(--sub); }
+
+/* timeline */
+.tl { display: grid; gap: 0; }
+.tl-row { display: grid; grid-template-columns: 64px 1fr; gap: 14px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.tl-row:last-child { border-bottom: 0; }
+.time { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--accent); }
+.chat { background: var(--bg); border-radius: 10px; padding: 8px 12px; margin-top: 6px; font-size: 14.5px; }
+.chat .who { font-size: 12px; color: var(--sub); display: block; }
+.pill { display: inline-block; font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 1px 9px; margin: 4px 4px 0 0; }
+.pill.w { background: var(--accent-soft); color: var(--ink); border: 1px solid var(--wait); }
+.pill.r { background: transparent; color: var(--rework); border: 1px solid var(--rework); }
+
+/* glossary */
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 18px; margin: 0; font-size: 15px; }
+dt { font-weight: 700; }
+dd { margin: 0; color: var(--sub); }
+
+/* reasons */
+.reasons { display: grid; gap: 14px; }
+.reason { display: grid; gap: 4px; }
+.reason .big { font-family: var(--font-mono); font-size: 26px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.reason p { font-size: 15px; color: var(--sub); }
+.src { font-size: 12.5px; color: var(--sub); }
+
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; }
+.map td:first-child { font-weight: 600; color: var(--ink); }
+
+@media (max-width: 520px) {
+  section { padding: 18px; }
+  dl { grid-template-columns: 1fr; gap: 2px; }
+  dd { margin-bottom: 8px; }
+  .tl-row { grid-template-columns: 52px 1fr; gap: 10px; }
+  .bar { font-size: 11px; }
+}
+</style>
+
+<div class="wrap">
+
+  <header class="hero" style="display:grid;gap:14px">
+    <div class="eyebrow">한전KPS AI 아이디어 공모전 · 정비지원</div>
+    <h1>정비 OEE 한눈에</h1>
+    <p class="lead">계획예방정비 현장에서 <b>정비 작업이 멈추면 이유를 묻고</b>, 그 답을 모아 <b>"어디서, 왜, 얼마나 기다렸는지"</b>를 매일 보여주는 서비스예요.</p>
+    <span class="tag">내 oee-loss 프로그램의 정비 현장 버전</span>
+  </header>
+
+  <section>
+    <h2>한 문장으로</h2>
+    <div class="quote">
+      공장에서는 "기계가 왜 멈췄나"를 물었다면,<br>여기서는 "정비 작업이 왜 멈췄나"를 물어요.
+      <small>정비원은 공구를 잡고 일하는 시간보다 부품·허가·검사를 기다리는 시간이 더 길어요. 그 기다림을 줄이면 발전소가 더 빨리 다시 돌아가요.</small>
+    </div>
+  </section>
+
+  <section>
+    <h2>공장 OEE와 뭐가 같고 뭐가 다른가</h2>
+    <div class="tbl">
+      <table>
+        <tr><th></th><th>oee-loss (공장)</th><th>정비 OEE (발전소 정비)</th></tr>
+        <tr><td>무엇을 보나</td><td>기계</td><td><b>정비 작업</b></td></tr>
+        <tr><td>멈추면 누구에게</td><td>작업자</td><td><b>작업반장</b></td></tr>
+        <tr><td>멈춘 이유</td><td>고장, 금형 교체, 자재 대기</td><td><b>자재, 작업허가·격리, 검사 입회, 크레인, 선행작업, 추가결함</b></td></tr>
+        <tr><td>①</td><td>시간가동률</td><td><b>작업 가용률</b>: 기다린 시간을 뺀 실제 작업 비율</td></tr>
+        <tr><td>②</td><td>성능가동률</td><td><b>작업 효율</b>: 계획 시간 대비 실제 걸린 시간</td></tr>
+        <tr><td>③</td><td>양품률</td><td><b>검사 1회 합격률</b>: 검사·시운전을 한 번에 통과했나</td></tr>
+        <tr><td>손실 단위</td><td>원 (못 만든 제품)</td><td><b>정비 기간 연장 일수, 발전 손실 MWh</b></td></tr>
+        <tr><td>리포트</td><td>공장장, 매주</td><td><b>정비 총괄, 매일 + 내일 막힐 작업 경고</b></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>정비 OEE는 이렇게 계산해요</h2>
+    <p>작업반 하나가 하루 10시간을 투입했다고 해 볼게요. <span class="note">(이해를 돕는 예시 숫자예요)</span></p>
+    <div class="bar" role="img" aria-label="10시간 중 실제 작업 3.5시간, 대기 5시간, 느려짐 1시간, 재작업 0.5시간">
+      <span class="b-work" style="flex:3.5">실제 작업</span>
+      <span class="b-wait" style="flex:5">기다림</span>
+      <span class="b-slow" style="flex:1">느려짐</span>
+      <span class="b-re" style="flex:.5"></span>
+    </div>
+    <div class="legend">
+      <div><i class="sw" style="background:var(--work)"></i><span>실제 작업 <b>3.5h</b><br><span class="note">공구 잡고 일한 시간</span></span></div>
+      <div><i class="sw" style="background:var(--wait)"></i><span>기다림 <b>5h</b><br><span class="note">자재·허가·크레인·검사 대기</span></span></div>
+      <div><i class="sw" style="background:var(--slow)"></i><span>느려짐 <b>1h</b><br><span class="note">계획보다 오래 걸린 시간</span></span></div>
+      <div><i class="sw" style="background:var(--rework)"></i><span>재작업 <b>0.5h</b><br><span class="note">검사에서 걸려 다시 한 시간</span></span></div>
+    </div>
+    <div class="formula">정비 OEE = 작업 가용률 × 작업 효율 × 검사 1회 합격률</div>
+    <p class="note">핵심은 숫자 하나가 아니라 <b>"기다림 5시간이 어떤 이유로 생겼는지"</b>를 쪼개 보는 거예요. 그래야 무엇을 고칠지 보여요.</p>
+  </section>
+
+  <section>
+    <h2>어떻게 동작하나</h2>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><div><h3>기록을 자동으로 모아요</h3><p>공정표, 작업허가 발급, 자재 출고, 품질검사 기록을 모아서 작업마다 "언제 시작할 수 있었고, 언제 실제로 시작했는지"를 계산해요.</p></div></div>
+      <div class="step"><div class="num">2</div><div><h3>멈춘 작업만 물어봐요</h3><p>예정 시각이 지났는데 시작을 안 했거나 진척이 멈추면, 기록으로 이유를 알 수 없을 때만 작업반장에게 카톡처럼 물어요. 버튼 하나나 음성 한마디면 끝이에요.</p></div></div>
+      <div class="step"><div class="num">3</div><div><h3>AI가 이유를 분류해요</h3><p>"격리 확인 대기, 운전원 아직 안 옴" 같은 답을 '작업허가·격리 대기'로 분류해요. AI가 없어도 키워드 규칙으로 돌아가요.</p></div></div>
+      <div class="step"><div class="num">4</div><div><h3>매일 리포트로 알려줘요</h3><p>정비 총괄에게 "오늘 손실 TOP 3, 정비 기간에 영향 준 대기, 내일 막힐 작업"을 보내요. 정비가 끝나면 교훈 보고서를 만들어 다음 정비 계획에 넣어요.</p></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>정비 12일째, 하루 이야기</h2>
+    <div class="tl">
+      <div class="tl-row"><div class="time">09:00</div><div>보일러급수펌프(BFP) 분해 작업 시작 예정이에요.</div></div>
+      <div class="tl-row"><div class="time">10:30</div><div>1시간 30분째 시작 기록이 없어요. 작업허가는 이미 나왔으니 다른 이유가 있어요.
+        <div class="chat"><span class="who">정비 OEE → 작업반장</span>BFP 분해 작업이 1시간 30분째 시작되지 않았어요. 이유를 알려주세요.</div>
+        <div class="chat"><span class="who">작업반장 (음성)</span>격리 확인 대기, 운전원 아직 안 옴</div>
+        <span class="pill w">작업허가·격리 대기</span><span class="pill r">주공정 작업 · 정비 기간 영향</span>
+      </div></div>
+      <div class="tl-row"><div class="time">18:00</div><div>정비 총괄에게 일일 리포트가 가요.
+        <ul class="plain" style="margin-top:6px">
+          <li>오늘 손실 TOP 3: 격리 확인 대기 6.5시간(3건), 크레인 대기 4시간, 검사 입회 대기 3시간</li>
+          <li>내일 경고: 터빈 베어링 검사 입회가 아직 예약 안 됐어요</li>
+        </ul>
+      </div></div>
+      <div class="tl-row"><div class="time">다음 날</div><div>아침 공정회의에서 격리 확인 시간을 운전 부서와 미리 맞추고, 검사 입회를 예약해요.</div></div>
+      <div class="tl-row"><div class="time">정비 끝</div><div>교훈 보고서: "격리 확인 대기가 대기 손실 1위, 주로 오전 작업에서 발생" → 다음 정비부터 격리 확인을 전날 오후로 앞당겨요.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>왜 한전KPS에 의미가 있나</h2>
+    <div class="reasons">
+      <div class="reason"><div class="big">25~35%</div><p>해외 정비 업계 조사에서 정비원이 실제로 공구를 잡고 일하는 시간의 비율이에요. 관리가 잘 되는 곳은 50~65%까지 올라가요. 기다림을 줄일 여지가 크다는 뜻이에요.</p><span class="src">출처: Reliabilityweb, Reliable Plant 등 정비 업계 자료 (한국 공식 통계는 아님)</span></div>
+      <div class="reason"><div class="big">11.54%</div><p>발전기가 1년 중 계획예방정비로 서 있는 시간의 비율이에요(2024년, 중앙급전발전기). 정비 기간이 줄면 발전소가 더 빨리 돌아가요.</p><span class="src">출처: 전력거래소 「2024년도 전력설비 정지통계」</span></div>
+      <div class="reason"><div class="big">24,000MWh</div><p>1,000MW급 발전기 1기가 하루 더 서 있으면 그만큼 늦게 생산해요(1,000MW × 24시간). 주공정 작업의 하루 지연이 이만큼의 무게를 가져요.</p><span class="src">단순 계산</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>헷갈리는 용어</h2>
+    <dl>
+      <dt>계획예방정비 (O/H)</dt><dd>발전소를 계획적으로 세우고 크게 점검·수리하는 기간이에요. 한전KPS의 핵심 업무예요.</dd>
+      <dt>주공정 (크리티컬 패스)</dt><dd>하나라도 밀리면 전체 정비 기간이 늘어나는 작업들의 줄이에요. 여기 위의 대기가 가장 비싸요.</dd>
+      <dt>작업허가 · 격리</dt><dd>정비 전에 설비의 전기·압력을 끊고 잠가 안전을 확보하는 절차예요. 운전 부서 확인이 필요해서 대기가 자주 생겨요.</dd>
+      <dt>홀드포인트 검사</dt><dd>다음 단계로 넘어가기 전에 검사원이 꼭 확인해야 하는 지점이에요. 검사원이 와야 진행할 수 있어요.</dd>
+      <dt>렌치타임</dt><dd>정비원이 실제로 공구를 잡고 일하는 시간이에요.</dd>
+      <dt>공수</dt><dd>작업에 드는 사람 × 시간이에요. 2명이 3시간 일하면 6공수예요.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>미리 알아둘 한계</h2>
+    <ul class="plain">
+      <li>원전 정비가 길어지는 큰 이유는 인허가·규제 심사라서 이 서비스로 줄일 수 없어요. 그래서 첫 대상을 화력발전소로 잡았어요.</li>
+      <li>"대기 사유가 말로만 공유된다"는 일반적인 현장 모습을 가정한 거예요. 한전KPS 내부 실태를 확인한 건 아니에요.</li>
+      <li>작업반장이 질문에 답해 줘야 데이터가 쌓여요. 그래서 기록으로 알 수 있는 건 묻지 않고, 답은 버튼이나 음성 한마디로 끝나게 했어요.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>제출 폼의 어느 칸에 무엇을 썼나</h2>
+    <div class="tbl">
+      <table class="map">
+        <tr><th>폼 칸</th><th>들어간 내용</th></tr>
+        <tr><td>지원분야</td><td>정비지원</td></tr>
+        <tr><td>아이디어 명</td><td>정비 OEE – '기다리는 시간'과 '다시 하는 시간'을 AI로 찾아 줄이는 서비스</td></tr>
+        <tr><td>아이디어 요약</td><td>렌치타임 25~35%, 계획예방정비 정지율 11.54%, "왜 기다렸는지"가 기록에 없다는 문제</td></tr>
+        <tr><td>아이디어내용</td><td>정비 OEE 계산법, 기능 6가지, 기존 방식과 차이, 정비 12일째 하루 이야기</td></tr>
+        <tr><td>기대효과</td><td>정비 기간 단축, 서두름·절차 생략 감소, 측정 지표, 3단계 확장 계획</td></tr>
+      </table>
+    </div>
+    <p class="note">마감 12월 6일(일) 오후 3시 · 제출 후 수정 불가 · 첨부 없이 글로만 입력</p>
+  </section>
+
+</div>
